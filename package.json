@@ -2,11 +2,15 @@
   "name": "squadlink-ps3",
   "private": true,
   "scripts": {
-    "build:ps3": "node build-ps3.js"
+    "build:ps3": "node build-ps3.js",
+    "serve:ps3": "npx http-server ps3 -p 8080 -a 0.0.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.28.0",
     "@babel/preset-env": "^7.28.0",
     "promise-polyfill": "^8.3.0"
+  },
+  "dependencies": {
+    "firebase": "^8.10.1"
   }
 }

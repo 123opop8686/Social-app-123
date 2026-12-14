@@ -2,6 +2,14 @@
 
 This directory contains a PS3-oriented web build of the existing Firebase application.
 
+## GitHub Pages
+
+The repository includes an automated GitHub Actions workflow that builds and
+publishes `ps3/` to GitHub Pages whenever `main` is updated.
+
+In the repository settings, open **Pages** and set **Source** to
+**GitHub Actions**. The published URL will be shown by the workflow.
+
 ## Build
 
 ```bash
@@ -11,14 +19,13 @@ npm run build:ps3
 
 ## Run
 
-Serve the repository over HTTPS:
+Serve the repository:
 
 ```bash
 python3 -m http.server 8080 --directory ps3
 ```
 
-Open `http://<computer-ip>:8080/` from the PS3 browser. HTTPS is recommended for
-Firebase and external resources.
+Open `http://<computer-ip>:8080/` from the PS3 browser.
 
 The build:
 

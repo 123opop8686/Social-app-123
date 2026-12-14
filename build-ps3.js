@@ -59,6 +59,25 @@ const transformed = babel.transformSync(scriptMatch[1], {
 }).code;
 
 const compatibilityScript = `
+if (!Object.values) {
+  Object.values = function(object) {
+    var values = [];
+    for (var key in object) {
+      if (Object.prototype.hasOwnProperty.call(object, key)) values.push(object[key]);
+    }
+    return values;
+  };
+}
+if (!Array.prototype.includes) {
+  Array.prototype.includes = function(value) {
+    return this.indexOf(value) !== -1;
+  };
+}
+if (!String.prototype.startsWith) {
+  String.prototype.startsWith = function(value) {
+    return this.indexOf(value) === 0;
+  };
+}
 if (!navigator.clipboard) {
   navigator.clipboard = {
     writeText: function(text) {
@@ -78,6 +97,10 @@ if (!navigator.clipboard) {
 let html = source
   .replace(/<meta name="viewport"[^>]*>/i,
     '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">')
+  .replace(/<script src="https:\/\/www\.gstatic\.com\/firebasejs\/8\.10\.1\/firebase-app\.js"><\/script>/i,
+    '<script src="./vendor/firebase-app.js"></script>')
+  .replace(/<script src="https:\/\/www\.gstatic\.com\/firebasejs\/8\.10\.1\/firebase-database\.js"><\/script>/i,
+    '<script src="./vendor/firebase-database.js"></script>')
   .replace(/<style>[\s\S]*?<\/style>/i, `<style>${css}</style>`)
   .replace(/<script>\s*[\s\S]*?<\/script>/i,
     () => `<script src="./vendor/promise-polyfill.js"></script>\n<script>${compatibilityScript}\n${transformed}</script>`);
@@ -89,5 +112,10 @@ fs.writeFileSync(path.join(ps3Dir, "index.html"), html);
 
 const promisePolyfill = require.resolve("promise-polyfill/dist/polyfill");
 fs.copyFileSync(promisePolyfill, path.join(vendorDir, "promise-polyfill.js"));
+fs.copyFileSync(path.join(__dirname, "node_modules/firebase/firebase-app.js"),
+  path.join(vendorDir, "firebase-app.js"));
+fs.copyFileSync(path.join(__dirname, "node_modules/firebase/firebase-database.js"),
+  path.join(vendorDir, "firebase-database.js"));
+fs.writeFileSync(path.join(ps3Dir, ".nojekyll"), "");
 
 console.log("Built ps3/index.html");

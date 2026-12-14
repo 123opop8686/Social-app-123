@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SquadLink Pro</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<style>
+:root {
+  --bg: #0b0f14;
+  --panel: #111821;
+  --panel2: #18212c;
+  --input: #202b37;
+  --text: #edf2f7;
+  --muted: #8d9aaa;
+  --accent: #3b82f6;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --border: #293544;
+  --mine: #2563eb;
+  --shadow: 0 18px 50px #0008;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; font-family: Arial, Tahoma, sans-serif; background: var(--bg); color: var(--text); }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled, input:disabled, textarea:disabled { opacity: .55; cursor: not-allowed; }
+.hidden { display: none !important; }
+
+body { display: flex; justify-content: center; align-items: center; }
+.app { width: min(100%, 620px); height: min(100dvh, 900px); background: var(--panel); display: flex; flex-direction: column; overflow: hidden; position: relative; box-shadow: var(--shadow); }
+@media(min-width: 700px) { .app { height: 94dvh; border: 1px solid var(--border); border-radius: 20px; } }
+
+.login { position: absolute; inset: 0; z-index: 20; background: linear-gradient(145deg, var(--panel), #0d1723); display: grid; place-items: center; padding: 24px; overflow-y: auto; }
+.login-box { width: min(100%, 400px); text-align: center; }
+.logo { font-size: 34px; font-weight: 900; color: var(--accent); }
+.subtitle { color: var(--muted); margin: 8px 0 25px; }
+.field { width: 100%; background: var(--input); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 13px 14px; outline: none; margin: 5px 0; }
+.field:focus { border-color: var(--accent); }
+.primary { width: 100%; border: 0; border-radius: 12px; padding: 13px; background: var(--accent); color: #fff; font-weight: 800; margin-top: 8px; }
+.secondary { width: 100%; border: 1px solid var(--accent); border-radius: 12px; padding: 11px; background: transparent; color: var(--accent); font-weight: 800; margin-top: 8px; }
+
+.header { height: 64px; min-height: 64px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--panel); }
+.head-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); font-weight: 900; }
+.head-title { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.online { font-size: 11px; color: var(--success); margin-top: 2px; }
+.head-actions { display: flex; gap: 6px; }
+.icon { width: 38px; height: 38px; border: 1px solid var(--border); background: var(--input); color: var(--text); border-radius: 11px; }
+
+.content { flex: 1; min-height: 0; overflow: hidden; }
+.tab { display: none; height: 100%; overflow-y: auto; padding: 14px; }
+.tab.active { display: block; }
+.card { background: var(--panel2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.muted { color: var(--muted); font-size: 12px; }
+
+.reply-preview { background: var(--panel2); border-right: 4px solid var(--accent); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.reply-preview-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80%; }
+.reply-close { background: none; border: 0; color: var(--danger); font-weight: bold; cursor: pointer; }
+
+.composer { border-top: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 6px; background: var(--panel); }
+.composer-row { display: flex; gap: 6px; align-items: center; width: 100%; }
+.composer input { flex: 1; min-width: 0; background: var(--input); border: 1px solid var(--border); color: var(--text); border-radius: 22px; padding: 11px 14px; outline: none; }
+.send { width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 18px; }
+.mic-active { background: var(--danger) !important; animation: pulse 1s infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.6; } }
+
+.nav { height: 64px; min-height: 64px; display: flex; border-top: 1px solid var(--border); background: var(--panel); }
+.nav button { flex: 1; border: 0; background: none; color: var(--muted); font-size: 10px; }
+.nav span { display: block; font-size: 18px; margin-bottom: 3px; }
+.nav .active { color: var(--accent); font-weight: 800; }
+
+.messages { display: flex; flex-direction: column; gap: 9px; }
+.message { max-width: 86%; position: relative; }
+.message.me { align-self: flex-start; }
+.message.other { align-self: flex-end; }
+.sender { font-size: 10px; color: var(--muted); margin: 0 4px 3px; }
+.bubble { padding: 10px 13px; border-radius: 15px; line-height: 1.55; word-break: break-word; position: relative; }
+.me .bubble { background: var(--mine); color: #fff; border-bottom-left-radius: 4px; }
+.other .bubble { background: var(--input); border: 1px solid var(--border); border-bottom-right-radius: 4px; }
+.quoted-reply { background: rgba(0,0,0,0.25); border-right: 3px solid #fff; padding: 4px 8px; border-radius: 6px; margin-bottom: 6px; font-size: 11px; }
+.msg-time { font-size: 9px; opacity: .6; margin-top: 5px; }
+.actions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.actions button { border: 0; background: none; color: var(--muted); font-size: 10px; padding: 3px; }
+
+.reactions-display { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.reaction-badge { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 2px 6px; font-size: 11px; display: flex; align-items: center; gap: 3px; }
+
+.reactions-picker { display: flex; gap: 6px; background: var(--panel2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 8px; margin-top: 4px; width: fit-content; }
+.reactions-picker span { cursor: pointer; font-size: 14px; transition: transform 0.1s; }
+.reactions-picker span:hover { transform: scale(1.3); }
+
+.pinned { padding: 10px; background: #2563f122; border-right: 4px solid var(--accent); border-radius: 9px; margin-bottom: 10px; }
+.member, .status, .saved { padding: 12px; background: var(--input); border: 1px solid var(--border); border-radius: 11px; margin-top: 8px; }
+.member { display: flex; align-items: center; justify-content: space-between; }
+.member-left { display: flex; align-items: center; gap: 8px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.dot.online-dot { background: var(--success); }
+.small { border: 0; background: var(--accent); color: #fff; border-radius: 8px; padding: 7px 10px; font-size: 11px; }
+.danger { background: var(--danger) !important; }
+
+.modal-bg, .block { position: absolute; inset: 0; z-index: 30; background: #000a; display: grid; place-items: center; padding: 20px; }
+.modal { width: min(100%, 400px); background: var(--panel); border: 1px solid var(--border); border-radius: 15px; padding: 16px; }
+.modal-actions { display: flex; gap: 8px; margin-top: 10px; }
+.modal-actions > * { flex: 1; }
+.toast { position: absolute; z-index: 100; bottom: 76px; left: 12px; right: 12px; background: #111; color: #fff; border: 1px solid var(--border); padding: 11px; border-radius: 10px; text-align: center; display: none; }
+.toast.show { display: block; }
+.poll-option { width: 100%; display: flex; justify-content: space-between; background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 9px; margin-top: 6px; }
+.preview-img { max-width: 100%; max-height: 320px; border-radius: 10px; display: block; margin-top: 5px; }
+.file-card { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); text-decoration: none; color: var(--text); font-size: 12px; }
+.empty { text-align: center; padding: 30px; color: var(--muted); }
+audio { width: 100%; margin-top: 5px; height: 36px; }
+</style>
+</head>
+<body>
+<div id="maintenance" class="block hidden"><div class="card" style="text-align:center"><h2>🛠️ التطبيق تحت الصيانة</h2><p class="muted">حاول الدخول مرة أخرى لاحقاً.</p></div></div>
+
+<div class="app">
+<section id="login" class="login">
+  <div class="login-box">
+    <div class="logo">SquadLink 🚀</div>
+    <div class="subtitle">منصة تواصل اجتماعي سريعة وبسيطة</div>
+    <input id="username" class="field" maxlength="30" placeholder="اسم المستخدم">
+    <input id="userPhone" class="field" maxlength="15" placeholder="رقم الهاتف (اختياري)">
+    <input id="room" class="field" maxlength="30" placeholder="رمز الغرفة (أدخل كود للإنضمام)">
+    <input id="roomPass" class="field" type="password" maxlength="30" placeholder="كلمة سر الغرفة (إذا كانت محمية)">
+    
+    <button id="loginBtn" class="primary">دخول الغرفة</button>
+    <button id="createRoomBtn" class="secondary">➕ إنشاء غرفة جديدة وتوليد كود</button>
+  </div>
+</section>
+
+<header id="header" class="header hidden">
+  <div class="head-info">
+    <div id="avatar" class="avatar">S</div>
+    <div style="min-width:0">
+      <div id="headTitle" class="head-title">SquadLink</div>
+      <div id="headSub" class="online">● متصل</div>
+    </div>
+  </div>
+  <div class="head-actions">
+    <button id="copyRoomBtn" class="icon" title="نسخ كود الغرفة">📋</button>
+    <button id="backBtn" class="icon hidden">🏠</button>
+    <button id="logoutBtn" class="icon">🚪</button>
+  </div>
+</header>
+
+<main id="content" class="content hidden">
+  <section id="tab-home" class="tab">
+    <div class="card">
+      <h3>👋 أهلاً بك</h3>
+      <p class="muted">مرحباً <b id="homeUser"></b> — رمز الغرفة الحالية: <b id="homeRoom"></b></p>
+      <select id="theme" class="field">
+        <option value="dark">🌙 غامق</option>
+        <option value="light">☀️ فاتح</option>
+        <option value="cyber">⚡ Cyber</option>
+      </select>
+    </div>
+    <div class="card">
+      <h4>🔔 إشعارات المتصفح</h4>
+      <p class="muted">فعّل الإشعارات لتصلك تنبيهات عند استقبال رسائل جديدة أثناء خروجك من التطبيق.</p>
+      <button id="enableNotificationsBtn" class="primary">تفعيل الإشعارات الآن</button>
+    </div>
+    <div class="card">
+      <h4>📱 رقم الهاتف</h4>
+      <input id="profilePhone" class="field" placeholder="أدخل أو عدل رقم الهاتف">
+      <button id="savePhoneBtn" class="primary">حفظ الرقم</button>
+    </div>
+    <div class="card">
+      <h4>🔒 قفل المحادثات الخاصة</h4>
+      <input id="passcode" class="field" type="password" maxlength="20" placeholder="رمز سري">
+      <button id="savePass" class="primary">حفظ الرمز</button>
+    </div>
+    <div class="card">
+      <h4>🎫 الدعم الفني</h4>
+      <textarea id="support" class="field" rows="4" maxlength="1000" placeholder="اكتب مشكلتك..."></textarea>
+      <button id="supportBtn" class="primary">إرسال التذكرة</button>
+    </div>
+  </section>
+
+  <section id="tab-chat" class="tab active">
+    <div id="pinned" class="pinned hidden"><b>📌 <span id="pinText"></span></b></div>
+    <div id="messages" class="messages"></div>
+  </section>
+
+  <section id="tab-members" class="tab">
+    <input id="memberSearch" class="field" placeholder="🔍 ابحث في الأعضاء بالاسم أو الهاتف">
+    <div id="members"></div>
+  </section>
+
+  <section id="tab-status" class="tab">
+    <div class="card">
+      <h4>⭕ إضافة حالة</h4>
+      <textarea id="statusText" class="field" rows="3" maxlength="500" placeholder="ماذا تفكر الآن؟"></textarea>
+      <input id="statusImgInput" type="file" accept="image/*" class="field">
+      <button id="statusBtn" class="primary">نشر الحالة</button>
+    </div>
+    <div id="statuses"></div>
+  </section>
+
+  <section id="tab-saved" class="tab">
+    <div class="card">
+      <h3>💾 المحفوظات</h3>
+      <p class="muted">الرسائل المحفوظة على هذا الجهاز.</p>
+    </div>
+    <div id="saved"></div>
+  </section>
+</main>
+
+<div id="composer" class="composer hidden">
+  <div id="replyBox" class="reply-preview hidden">
+    <div class="reply-preview-text">رد على: <b id="replyTargetUser"></b>: <span id="replyTargetText"></span></div>
+    <button class="reply-close" id="cancelReplyBtn">✕</button>
+  </div>
+  <div class="composer-row">
+    <button id="pollBtn" class="icon">📊</button>
+    <button id="fileBtn" class="icon" title="إرفاق صورة أو ملف">📎</button>
+    <input id="file" type="file" accept="*/*" class="hidden">
+    <button id="micBtn" class="icon">🎤</button>
+    <input id="message" maxlength="2000" placeholder="اكتب رسالتك..." autocomplete="off">
+    <button id="sendBtn" class="send">➤</button>
+  </div>
+</div>
+
+<nav id="nav" class="nav hidden">
+  <button data-tab="home"><span>🏠</span>الرئيسية</button>
+  <button data-tab="chat" class="active"><span>💬</span>الشات</button>
+  <button data-tab="members"><span>👥</span>الأعضاء</button>
+  <button data-tab="status"><span>⭕</span>الحالات</button>
+  <button data-tab="saved"><span>💾</span>المحفوظات</button>
+</nav>
+
+<div id="pollModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3>📊 إنشاء استطلاع</h3>
+    <input id="pollQ" class="field" maxlength="200" placeholder="السؤال">
+    <input id="poll1" class="field" maxlength="100" placeholder="الخيار الأول">
+    <input id="poll2" class="field" maxlength="100" placeholder="الخيار الثاني">
+    <div class="modal-actions">
+      <button id="createPoll" class="primary">نشر</button>
+      <button id="closePoll" class="primary danger">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="createRoomModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3>➕ إنشاء غرفة جديدة</h3>
+    <input id="newRoomCode" class="field" readonly placeholder="رمز الغرفة">
+    <input id="newRoomPass" class="field" type="password" placeholder="كلمة سر الغرفة (اختياري)">
+    <div class="modal-actions">
+      <button id="confirmCreateRoomBtn" class="primary">تأكيد وإنشاء</button>
+      <button id="closeCreateRoomBtn" class="primary danger">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+</div>
+
+<script>
+const firebaseConfig = { databaseURL: "https://football-game-2176c-default-rtdb.firebaseio.com" };
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const $ = id => document.getElementById(id);
+let user = "", phone = "", room = "", chatPath = "", settings = {}, allAppUsers = {}, badWords = [], mutedUntil = 0;
+let recording = false, rec = null, chunks = [], mediaStream = null;
+let listeners = {};
+let activeReply = null;
+let isInitialLoad = true;
+
+const valid = s => /^[^.#$\[\]\/]{1,40}$/.test(s);
+const esc = s => { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; };
+const clean = s => {
+  let x = String(s || '');
+  badWords.forEach(w => {
+    if (w) try { x = x.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '•••'); } catch (e) {}
+  });
+  return x;
+};
+
+const toast = t => {
+  let x = $('toast');
+  x.textContent = t;
+  x.classList.add('show');
+  clearTimeout(window.tt);
+  window.tt = setTimeout(() => x.classList.remove('show'), 2800);
+};
+
+// طلب إذن الإشعارات
+function requestNotificationPermission() {
+  if (!("Notification" in window)) {
+    toast("متصفحك لا يدعم إشعارات المتصفح");
+    return;
+  }
+  
+  if (Notification.permission === "default") {
+    Notification.requestPermission().then(permission => {
+      if (permission === "granted") {
+        toast("🔔 تم تفعيل الإشعارات بنجاح!");
+      } else {
+        toast("❌ تم رفض إذن الإشعارات");
+      }
+    });
+  } else if (Notification.permission === "granted") {
+    toast("🔔 الإشعارات مفعلة بالفعل");
+  } else if (Notification.permission === "denied") {
+    toast("⚠️ الإشعارات محظورة من إعدادات المتصفح");
+  }
+}
+
+// إرسال إشعار المتصفح
+function sendBrowserNotification(senderName, messageText) {
+  if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+    const title = `رسالة جديدة من ${senderName} 💬`;
+    const options = {
+      body: messageText || "محتوى جديد",
+      icon: "https://cdn-icons-png.flaticon.com/512/732/732200.png",
+      dir: "rtl"
+    };
+
+    const notification = new Notification(title, options);
+    notification.onclick = function() {
+      window.focus();
+      notification.close();
+    };
+  }
+}
+
+$('enableNotificationsBtn').onclick = requestNotificationPermission;
+
+function saved() { try { return JSON.parse(localStorage.getItem('sl_saved') || '[]'); } catch (e) { return []; } }
+function saveLocal(a) { localStorage.setItem('sl_saved', JSON.stringify(a)); }
+function time(t) { return t ? new Date(t).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : ''; }
+
+function theme(t) {
+  document.body.classList.remove('light', 'cyber');
+  if (t === 'light') document.body.classList.add('light');
+  if (t === 'cyber') document.body.classList.add('cyber');
+  localStorage.setItem('sl_theme', t);
+}
+$('theme').onchange = e => theme(e.target.value);
+theme(localStorage.getItem('sl_theme') || 'dark');
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = 'SL-';
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+$('createRoomBtn').onclick = () => {
+  let u = $('username').value.trim();
+  if (!u) return toast('يرجى إدخال اسم المستخدم أولاً');
+  let code = generateRoomCode();
+  $('newRoomCode').value = code;
+  $('newRoomPass').value = '';
+  $('createRoomModal').classList.remove('hidden');
+};
+
+$('closeCreateRoomBtn').onclick = () => $('createRoomModal').classList.add('hidden');
+
+$('confirmCreateRoomBtn').onclick = () => {
+  let code = $('newRoomCode').value;
+  let pass = $('newRoomPass').value.trim();
+  
+  db.ref(`room_meta/${code}`).set({
+    createdBy: $('username').value.trim(),
+    password: pass || null,
+    createdAt: firebase.database.ServerValue.TIMESTAMP
+  }).then(() => {
+    $('room').value = code;
+    $('roomPass').value = pass;
+    $('createRoomModal').classList.add('hidden');
+    toast(' تم إنشاء الغرفة بنجاح: ' + code);
+  });
+};
+
+function login() {
+  let u = $('username').value.trim(), r = $('room').value.trim(), p = $('userPhone').value.trim(), pass = $('roomPass').value.trim();
+  if (!u || !r) return toast('اكتب الاسم ورمز الغرفة');
+  if (!valid(u) || !valid(r)) return toast('الاسم أو الغرفة تحتوي على رموز غير مسموحة');
+  
+  db.ref(`room_meta/${r}`).once('value', s => {
+    let meta = s.val();
+    if (meta && meta.password && meta.password !== pass) {
+      return toast('🔒 كلمة سر الغرفة غير صحيحة');
+    }
+    localStorage.setItem('sl_user', u);
+    localStorage.setItem('sl_room', r);
+    if (p) localStorage.setItem('sl_phone', p);
+    join(u, r, p);
+  });
+}
+
+$('loginBtn').onclick = login;
+
+function join(u, r, p) {
+  user = u; room = r; phone = p || localStorage.getItem('sl_phone') || '';
+  chatPath = `rooms/${room}/messages`;
+  $('login').classList.add('hidden');
+  ['header', 'content', 'composer', 'nav'].forEach(id => $(id).classList.remove('hidden'));
+  $('avatar').textContent = u[0].toUpperCase();
+  $('homeUser').textContent = u;
+  $('homeRoom').textContent = r;
+  $('profilePhone').value = phone;
+  $('headTitle').textContent = 'غرفة: ' + r;
+  
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+
+  setPresence();
+  checkUser();
+  attach();
+  switchTab('chat');
+}
+
+function setPresence() {
+  const myUserRef = db.ref(`users/${user}`);
+  const connectedRef = db.ref('.info/connected');
+
+  connectedRef.on('value', snap => {
+    if (snap.val() === true) {
+      myUserRef.onDisconnect().update({
+        online: false,
+        lastSeen: firebase.database.ServerValue.TIMESTAMP
+      });
+
+      myUserRef.update({
+        username: user,
+        phone: phone,
+        online: true,
+        currentRoom: room,
+        lastSeen: firebase.database.ServerValue.TIMESTAMP
+      });
+    }
+  });
+}
+
+$('copyRoomBtn').onclick = () => {
+  if (room) {
+    navigator.clipboard.writeText(room);
+    toast('📋 تم نسخ كود الغرفة: ' + room);
+  }
+};
+
+function checkUser() {
+  db.ref(`banned_users/${user}`).on('value', s => {
+    if (s.val() === true) {
+      document.body.innerHTML = '<div class="block"><div class="card"><h2>🚫 تم حظر حسابك</h2><p class="muted">تم منعك من استخدام التطبيق.</p></div></div>';
+    }
+  });
+  db.ref(`muted_users/${user}`).on('value', s => {
+    mutedUntil = Number(s.val() || 0);
+    composerState();
+  });
+}
+
+function attach() {
+  db.ref('settings').on('value', s => {
+    settings = s.val() || {};
+    $('maintenance').classList.toggle('hidden', settings.maintenance !== true);
+    composerState();
+  });
+  db.ref('settings/bad_words').on('value', s => badWords = Object.keys(s.val() || {}));
+  listenMembers();
+  listenMessages();
+  listenStatuses();
+  listenPin();
+}
+
+function composerState() {
+  let off = settings.isFrozen === true || mutedUntil > Date.now();
+  $('message').disabled = off;
+  $('sendBtn').disabled = off;
+  $('pollBtn').disabled = off;
+  $('fileBtn').disabled = off;
+  $('micBtn').disabled = off;
+  $('message').placeholder = settings.isFrozen ? '🛑 الشات مجمد' : mutedUntil > Date.now() ? '🔇 أنت مكتوم' : 'اكتب رسالتك...';
+}
+
+function listenMessages() {
+  if (listeners.msg) db.ref(chatPath).off('value', listeners.msg);
+  isInitialLoad = true;
+
+  listeners.msg = s => {
+    let data = s.val() || {}, box = $('messages');
+    box.innerHTML = '';
+    let keys = Object.keys(data);
+    
+    keys.forEach(id => renderMessage(id, data[id]));
+
+    if (!isInitialLoad && keys.length > 0) {
+      let lastMsgId = keys[keys.length - 1];
+      let lastMsg = data[lastMsgId];
+
+      if (lastMsg.sender !== user) {
+        let textPreview = lastMsg.text || (lastMsg.type === 'image' ? '📷 صورة' : lastMsg.type === 'file' ? '📄 ملف' : '🎤 تسجيل صوتي');
+        sendBrowserNotification(lastMsg.sender, textPreview);
+      }
+    }
+
+    isInitialLoad = false;
+
+    if (!keys.length) box.innerHTML = '<div class="empty">لا توجد رسائل بعد. كن أول من يرسل رسالة 👋</div>';
+    setTimeout(() => { let t = $('tab-chat'); t.scrollTop = t.scrollHeight; }, 30);
+  };
+  db.ref(chatPath).on('value', listeners.msg);
+}
+
+function renderMessage(id, m) {
+  let wrap = document.createElement('div');
+  let me = m.sender === user;
+  wrap.className = 'message ' + (me ? 'me' : 'other');
+  
+  let sender = document.createElement('div');
+  sender.className = 'sender';
+  sender.textContent = m.sender || '';
+  
+  let bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  
+  if (m.replyTo) {
+    let q = document.createElement('div');
+    q.className = 'quoted-reply';
+    q.innerHTML = `<b>${esc(m.replyTo.sender)}</b>: ${esc(m.replyTo.text)}`;
+    bubble.appendChild(q);
+  }
+
+  if (m.isPoll) renderPoll(bubble, id, m);
+  else if (m.type === 'image') {
+    let im = document.createElement('img');
+    im.className = 'preview-img';
+    im.src = m.data;
+    im.alt = 'صورة';
+    bubble.appendChild(im);
+  } else if (m.type === 'file') {
+    let fc = document.createElement('a');
+    fc.className = 'file-card';
+    fc.href = m.data;
+    fc.download = m.fileName || 'file';
+    fc.innerHTML = `📄 <span>${esc(m.fileName || 'ملف مرفق')}</span>`;
+    bubble.appendChild(fc);
+  } else if (m.type === 'audio') {
+    let a = document.createElement('audio');
+    a.controls = true;
+    a.src = m.data;
+    bubble.appendChild(a);
+  } else {
+    bubble.appendChild(document.createTextNode(m.text || ''));
+  }
+  
+  let tm = document.createElement('div');
+  tm.className = 'msg-time';
+  tm.textContent = time(m.timestamp);
+  bubble.appendChild(tm);
+  
+  if (m.reactions) {
+    let rxBox = document.createElement('div');
+    rxBox.className = 'reactions-display';
+    let counts = {};
+    Object.values(m.reactions).forEach(emoji => {
+      counts[emoji] = (counts[emoji] || 0) + 1;
+    });
+    Object.keys(counts).forEach(e => {
+      let badge = document.createElement('span');
+      badge.className = 'reaction-badge';
+      badge.innerHTML = `${e} <span>${counts[e]}</span>`;
+      rxBox.appendChild(badge);
+    });
+    bubble.appendChild(rxBox);
+  }
+
+  wrap.append(sender, bubble);
+  
+  let actions = document.createElement('div');
+  actions.className = 'actions';
+  
+  let rep = document.createElement('button');
+  rep.textContent = '↩️ رد';
+  rep.onclick = () => setReply(m);
+  actions.appendChild(rep);
+
+  let reactBtn = document.createElement('button');
+  reactBtn.textContent = '😃 تفاعل';
+  reactBtn.onclick = () => toggleReactionPicker(actions, id);
+  actions.appendChild(reactBtn);
+
+  let sv = document.createElement('button');
+  sv.textContent = '💾 حفظ';
+  sv.onclick = () => saveMessage(m);
+  actions.appendChild(sv);
+  
+  if (!me) {
+    let rp = document.createElement('button');
+    rp.textContent = '🚨 إبلاغ';
+    rp.onclick = () => report(id, m);
+    actions.appendChild(rp);
+  } else {
+    let dl = document.createElement('button');
+    dl.textContent = '🗑️ حذف';
+    dl.onclick = () => db.ref(`${chatPath}/${id}`).remove();
+    actions.appendChild(dl);
+  }
+  
+  wrap.appendChild(actions);
+  $('messages').appendChild(wrap);
+}
+
+function toggleReactionPicker(actionsEl, msgId) {
+  let existing = actionsEl.querySelector('.reactions-picker');
+  if (existing) return existing.remove();
+  
+  let picker = document.createElement('div');
+  picker.className = 'reactions-picker';
+  ['👍', '❤️', '😂', '😮', '😢', '🔥'].forEach(e => {
+    let s = document.createElement('span');
+    s.textContent = e;
+    s.onclick = () => {
+      db.ref(`${chatPath}/${msgId}/reactions/${user}`).set(e);
+      picker.remove();
+    };
+    picker.appendChild(s);
+  });
+  actionsEl.appendChild(picker);
+}
+
+function setReply(m) {
+  let text = m.text || (m.type === 'image' ? '📷 صورة' : m.type === 'file' ? '📄 ملف' : m.type === 'audio' ? '🎤 تسجيل صوتي' : 'محتوى');
+  activeReply = { sender: m.sender, text: text };
+  $('replyTargetUser').textContent = m.sender;
+  $('replyTargetText').textContent = text;
+  $('replyBox').classList.remove('hidden');
+}
+
+$('cancelReplyBtn').onclick = () => {
+  activeReply = null;
+  $('replyBox').classList.add('hidden');
+};
+
+function saveMessage(m) {
+  let a = saved();
+  if (a.some(x => JSON.stringify(x) === JSON.stringify(m))) return toast('الرسالة محفوظة بالفعل');
+  a.unshift(m);
+  saveLocal(a.slice(0, 100));
+  toast('💾 تم الحفظ');
+}
+
+function report(id, m) {
+  let reason = prompt('سبب البلاغ:');
+  if (!reason) return;
+  db.ref('reports').push({
+    reporter: user,
+    reportedUser: m.sender,
+    messageText: m.text || 'محتوى',
+    reason: clean(reason),
+    messageId: id,
+    room,
+    timestamp: firebase.database.ServerValue.TIMESTAMP
+  });
+  toast('🚨 تم إرسال البلاغ');
+}
+
+function send() {
+  let x = $('message').value.trim();
+  if (!x) return;
+  if (settings.isFrozen || mutedUntil > Date.now()) return toast('لا يمكنك الإرسال حالياً');
+  
+  let msgData = {
+    sender: user,
+    text: clean(x),
+    timestamp: firebase.database.ServerValue.TIMESTAMP,
+    type: 'text'
+  };
+
+  if (activeReply) {
+    msgData.replyTo = activeReply;
+  }
+
+  db.ref(chatPath).push(msgData).then(() => {
+    $('message').value = '';
+    activeReply = null;
+    $('replyBox').classList.add('hidden');
+  }).catch(() => toast('فشل إرسال الرسالة'));
+}
+$('sendBtn').onclick = send;
+$('message').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+
+function listenMembers() {
+  if (listeners.mem) db.ref('users').off('value', listeners.mem);
+  listeners.mem = s => { allAppUsers = s.val() || {}; renderMembers(); };
+  db.ref('users').on('value', listeners.mem);
+}
+
+function renderMembers() {
+  let box = $('members');
+  box.innerHTML = '';
+  let q = $('memberSearch').value.toLowerCase().trim();
+  
+  Object.keys(allAppUsers).forEach(id => {
+    let m = allAppUsers[id];
+    let uName = m.username || id;
+    if (!m || uName === user) return;
+    
+    let isOnline = m.online === true;
+    let matchName = uName.toLowerCase().includes(q);
+    let matchPhone = m.phone && m.phone.toLowerCase().includes(q);
+    
+    if (!q || matchName || matchPhone) {
+      let el = document.createElement('div');
+      el.className = 'member';
+      el.innerHTML = `
+        <div class="member-left">
+          <span class="dot ${isOnline ? 'online-dot' : ''}"></span>
+          <div>
+            <div><b>${esc(uName)}</b> <small class="muted">(${isOnline ? 'متصل 🟢' : 'غير متصل ⚪'})</small></div>
+            ${m.phone ? `<div class="muted">📱 ${esc(m.phone)}</div>` : ''}
+          </div>
+        </div>
+        <button class="small">خاص 🔒</button>
+      `;
+      el.querySelector('button').onclick = () => privateChat(uName);
+      box.appendChild(el);
+    }
+  });
+  if (!box.children.length) box.innerHTML = '<div class="empty">لا يوجد أعضاء مطابقون للبحث.</div>';
+}
+$('memberSearch').oninput = renderMembers;
+
+$('savePhoneBtn').onclick = () => {
+  let p = $('profilePhone').value.trim();
+  phone = p;
+  localStorage.setItem('sl_phone', p);
+  db.ref(`users/${user}`).update({ phone: p });
+  toast('📱 تم حفظ رقم الهاتف');
+};
+
+function privateChat(target) {
+  let code = localStorage.getItem('sl_pass');
+  if (code && prompt('أدخل الرمز السري:') !== code) return toast('❌ الرمز غير صحيح');
+  let p = [user, target].sort().join('_private_');
+  chatPath = 'private_chats/' + p;
+  $('headTitle').textContent = 'خاص مع: ' + target;
+  $('backBtn').classList.remove('hidden');
+  listenMessages();
+  switchTab('chat');
+}
+
+function publicChat() {
+  chatPath = `rooms/${room}/messages`;
+  $('headTitle').textContent = 'غرفة: ' + room;
+  $('backBtn').classList.add('hidden');
+  listenMessages();
+}
+$('backBtn').onclick = publicChat;
+
+function listenPin() {
+  db.ref(`rooms/${room}/pinned`).on('value', s => {
+    let v = s.val();
+    $('pinned').classList.toggle('hidden', !v);
+    if (v) $('pinText').textContent = v;
+  });
+}
+
+function pollOpen() {
+  if (settings.isFrozen || mutedUntil > Date.now()) return toast('لا يمكنك إنشاء استطلاع');
+  $('pollModal').classList.remove('hidden');
+}
+$('pollBtn').onclick = pollOpen;
+$('closePoll').onclick = () => $('pollModal').classList.add('hidden');
+$('createPoll').onclick = () => {
+  let q = $('pollQ').value.trim(), a = $('poll1').value.trim(), b = $('poll2').value.trim();
+  if (!q || !a || !b) return toast('أكمل بيانات الاستطلاع');
+  db.ref(chatPath).push({
+    sender: user,
+    isPoll: true,
+    question: clean(q),
+    options: { op1: { text: clean(a), votes: 0 }, op2: { text: clean(b), votes: 0 } },
+    voters: {},
+    timestamp: firebase.database.ServerValue.TIMESTAMP
+  });
+  ['pollQ', 'poll1', 'poll2'].forEach(id => $(id).value = '');
+  $('pollModal').classList.add('hidden');
+};
+
+function renderPoll(c, id, m) {
+  c.innerHTML = '';
+  let b = document.createElement('b');
+  b.textContent = '📊 ' + m.question;
+  c.appendChild(b);
+  ['op1', 'op2'].forEach(k => {
+    let o = m.options?.[k];
+    if (!o) return;
+    let btn = document.createElement('button');
+    btn.className = 'poll-option';
+    btn.innerHTML = `<span>${esc(o.text)}</span><span>(${o.votes || 0})</span>`;
+    btn.onclick = () => vote(id, k);
+    c.appendChild(btn);
+  });
+}
+
+function vote(id, k) {
+  let base = `${chatPath}/${id}`, vp = `${base}/voters/${user}`;
+  db.ref(vp).once('value').then(s => {
+    if (s.exists()) return toast('لقد صوتت بالفعل');
+    return db.ref(`${base}/options/${k}/votes`).transaction(v => (v || 0) + 1).then(() => db.ref(vp).set(true));
+  });
+}
+
+function listenStatuses() {
+  db.ref(`rooms/${room}/statuses`).on('value', s => {
+    let box = $('statuses');
+    box.innerHTML = '';
+    let d = s.val() || {};
+    Object.keys(d).reverse().forEach(id => {
+      let x = d[id], el = document.createElement('div');
+      el.className = 'status';
+      let imgHtml = x.image ? `<img src="${x.image}" class="preview-img">` : '';
+      el.innerHTML = `<b>${esc(x.sender)}</b><div style="margin-top:5px">${esc(x.text)}</div>${imgHtml}<div class="msg-time">${time(x.timestamp)}</div>`;
+      box.appendChild(el);
+    });
+  });
+}
+
+$('statusBtn').onclick = () => {
+  let x = $('statusText').value.trim();
+  let imgFile = $('statusImgInput').files[0];
+  if (!x && !imgFile) return toast('اكتب نصاً أو اختر صورة للحالة');
+  if (mutedUntil > Date.now()) return toast('أنت مكتوم');
+
+  const pushStatus = (imgData = null) => {
+    db.ref(`rooms/${room}/statuses`).push({
+      sender: user,
+      text: clean(x),
+      image: imgData,
+      timestamp: firebase.database.ServerValue.TIMESTAMP
+    });
+    $('statusText').value = '';
+    $('statusImgInput').value = '';
+    toast('⭕ تم نشر الحالة');
+  };
+
+  if (imgFile) {
+    if (imgFile.size > 800 * 1024) return toast('أقصى حجم لصورة الحالة 800KB');
+    let r = new FileReader();
+    r.onload = () => pushStatus(r.result);
+    r.readAsDataURL(imgFile);
+  } else {
+    pushStatus();
+  }
+};
+
+$('supportBtn').onclick = () => {
+  let x = $('support').value.trim();
+  if (!x) return toast('اكتب التذكرة');
+  db.ref('support_tickets').push({
+    sender: user,
+    message: clean(x),
+    status: 'open',
+    timestamp: firebase.database.ServerValue.TIMESTAMP
+  }).then(() => { $('support').value = ''; toast('🎫 تم إرسال التذكرة'); });
+};
+
+$('savePass').onclick = () => {
+  let x = $('passcode').value.trim();
+  if (x) localStorage.setItem('sl_pass', x);
+  else localStorage.removeItem('sl_pass');
+  $('passcode').value = '';
+  toast('🔒 تم تحديث الرمز');
+};
+
+$('fileBtn').onclick = () => $('file').click();
+$('file').onchange = e => {
+  let f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > 1000 * 1024) return toast('الحد الأقصى للملف 1MB');
+  
+  let isImage = f.type.startsWith('image/');
+  let r = new FileReader();
+  r.onload = () => {
+    let payload = {
+      sender: user,
+      type: isImage ? 'image' : 'file',
+      data: r.result,
+      fileName: f.name,
+      timestamp: firebase.database.ServerValue.TIMESTAMP
+    };
+    if (activeReply) payload.replyTo = activeReply;
+    db.ref(chatPath).push(payload).then(() => {
+      activeReply = null;
+      $('replyBox').classList.add('hidden');
+    });
+  };
+  r.readAsDataURL(f);
+};
+
+$('micBtn').onclick = async () => {
+  if (recording) {
+    if (rec && rec.state !== 'inactive') rec.stop();
+    return;
+  }
+  
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return toast('تسجيل الصوت غير مدعوم في متصفحك');
+  }
+
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    
+    let options = {};
+    if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+      options = { mimeType: 'audio/webm;codecs=opus' };
+    } else if (MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')) {
+      options = { mimeType: 'audio/ogg;codecs=opus' };
+    }
+
+    rec = new MediaRecorder(mediaStream, options);
+
+    rec.ondataavailable = e => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    rec.onstop = () => {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+      }
+      
+      let blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+      if (blob.size > 1500 * 1024) {
+        toast('التسجيل كبير جداً');
+      } else if (blob.size > 0) {
+        let r = new FileReader();
+        r.onload = () => {
+          let payload = {
+            sender: user,
+            type: 'audio',
+            data: r.result,
+            timestamp: firebase.database.ServerValue.TIMESTAMP
+          };
+          if (activeReply) payload.replyTo = activeReply;
+          db.ref(chatPath).push(payload).then(() => {
+            activeReply = null;
+            $('replyBox').classList.add('hidden');
+          });
+        };
+        r.readAsDataURL(blob);
+        toast('🎙️ تم إرسال التسجيل الصوتي');
+      }
+      
+      recording = false;
+      $('micBtn').textContent = '🎤';
+      $('micBtn').classList.remove('mic-active');
+    };
+
+    rec.start();
+    recording = true;
+    $('micBtn').textContent = '⏹️';
+    $('micBtn').classList.add('mic-active');
+    toast('🎤 جاري التسجيل...');
+
+  } catch (err) {
+    toast('تعذر الوصول للميكروفون');
+  }
+};
+
+function loadSaved() {
+  let box = $('saved'), a = saved();
+  box.innerHTML = '';
+  if (!a.length) return box.innerHTML = '<div class="empty">لا توجد رسائل محفوظة.</div>';
+  a.forEach((m, i) => {
+    let x = document.createElement('div');
+    x.className = 'saved';
+    x.innerHTML = `<b>${esc(m.sender || 'مستخدم')}</b><div style="margin-top:5px">${esc(m.text || '📎 محتوى')}</div>`;
+    let b = document.createElement('button');
+    b.className = 'small danger';
+    b.style.marginTop = '8px';
+    b.textContent = 'إزالة';
+    b.onclick = () => { a.splice(i, 1); saveLocal(a); loadSaved(); };
+    x.appendChild(b);
+    box.appendChild(x);
+  });
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(x => x.classList.remove('active'));
+  $('tab-' + t).classList.add('active');
+  document.querySelector(`[data-tab="${t}"]`).classList.add('active');
+  if (t === 'saved') loadSaved();
+}
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+$('logoutBtn').onclick = () => {
+  if (user) {
+    db.ref(`users/${user}`).update({
+      online: false,
+      lastSeen: firebase.database.ServerValue.TIMESTAMP
+    });
+  }
+  localStorage.removeItem('sl_user');
+  localStorage.removeItem('sl_room');
+  localStorage.removeItem('sl_phone');
+  location.reload();
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  let u = localStorage.getItem('sl_user'), r = localStorage.getItem('sl_room'), p = localStorage.getItem('sl_phone') || '';
+  if (u && r) {
+    $('username').value = u;
+    $('room').value = r;
+    $('userPhone').value = p;
+    join(u, r, p);
+  }
+});
+</script>
+</body>
+</html>
