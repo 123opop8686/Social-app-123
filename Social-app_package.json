@@ -1,0 +1,12 @@
+{
+  "name": "squadlink-ps3",
+  "private": true,
+  "scripts": {
+    "build:ps3": "node build-ps3.js"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.0",
+    "@babel/preset-env": "^7.28.0",
+    "promise-polyfill": "^8.3.0"
+  }
+}
